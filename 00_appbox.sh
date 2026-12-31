@@ -7,6 +7,11 @@ chown -R mysql:mysql /run/mysqld
 mkdir -p /run/redis
 chown -R valkey:valkey /run/redis
 
+# Appbox mounts an empty tmpfs on /tmp, which hides the image's own folder.
+# SFTPGo writes each upload here first and refuses it if the folder is missing.
+mkdir -p /tmp/sftpgo_temp
+chown azuracast:azuracast /tmp/sftpgo_temp
+
 cat << EOF > /var/azuracast/www/.env
 AZURACAST_STATION_PORTS=${AZURACAST_STATION_PORTS}
 AZURACAST_SFTP_PORT=${AZURACAST_SFTP_PORT}

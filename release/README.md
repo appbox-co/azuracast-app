@@ -1,9 +1,14 @@
 # Releasing azuracast 0.23.4-3
 
-0.23.4-3 is 0.23.4-2 with three fixes from ticket 837729. AzuraCast and PHP
-are unchanged. The image caps nginx at 4 workers; it used to start one per CPU
-thread of the host. The other two fixes are catalogue settings, so the version
-row needs these values:
+0.23.4-3 is 0.23.4-2 with three fixes from ticket 837729: high memory use, too
+few station ports, and SFTP. AzuraCast and PHP are unchanged. The image has two
+changes:
+
+- nginx starts 4 workers. It used to start one per CPU thread of the host.
+- `00_appbox.sh` creates `/tmp/sftpgo_temp`. Appbox mounts an empty tmpfs on
+  `/tmp`, which hid the image's own folder, so SFTP uploads would have failed.
+
+The rest is in the catalogue. The version row needs these values:
 
 | Setting | 0.23.4-2 | 0.23.4-3 |
 | --- | --- | --- |
