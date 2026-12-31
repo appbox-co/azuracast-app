@@ -5,8 +5,9 @@ few station ports, and SFTP. AzuraCast and PHP are unchanged. The image has two
 changes:
 
 - nginx starts 4 workers. It used to start one per CPU thread of the host.
-- `00_appbox.sh` creates `/tmp/sftpgo_temp`. Appbox mounts an empty tmpfs on
-  `/tmp`, which hid the image's own folder, so SFTP uploads would have failed.
+- `00_appbox.sh` gives SFTPGo an upload folder on the stations disk. The image
+  uses `/tmp/sftpgo_temp`, but Appbox mounts an empty tmpfs on `/tmp`. That hid
+  the folder, so uploads would have failed, and files there use the app's memory.
 
 The rest is in the catalogue. The version row needs these values:
 

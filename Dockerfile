@@ -44,5 +44,5 @@ LABEL org.appbox.php-source=${PHP_IMAGE}
 RUN sed -i 's/^worker_processes auto;$/worker_processes 4;/' /etc/nginx/nginx.conf.tmpl \
     && grep -qx 'worker_processes 4;' /etc/nginx/nginx.conf.tmpl
 
-# Creates SFTPGo's upload folder at each start.
+# Gives SFTPGo an upload folder on the stations disk at each start.
 COPY 00_appbox.sh /etc/my_init.d/00_appbox.sh
