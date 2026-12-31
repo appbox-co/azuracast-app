@@ -1,30 +1,30 @@
 # Releasing azuracast 0.23.4-3
 
 0.23.4-3 is 0.23.4-2 with three fixes from ticket 837729. AzuraCast and PHP
-are unchanged.
-
-- nginx starts 4 workers. It used to start one per CPU thread of the host.
-- The app gets 100 station ports, enough for ten stations, up from 20. At each
-  start `station_port_range.sh` works out which ports new stations may use,
-  because an updated app has its ports in two blocks.
-- SFTP works from outside. sftpgo listens on the external port number, but the
-  catalogue mapped that port to 2022 inside the container.
-
-The ports are set in the catalogue, so the version row needs these values. The
-image alone changes only the nginx workers.
+are unchanged. The image caps nginx at 4 workers; it used to start one per CPU
+thread of the host. The other two fixes are catalogue settings, so the version
+row needs these values:
 
 | Setting | 0.23.4-2 | 0.23.4-3 |
 | --- | --- | --- |
 | `combined_dynamic_ports` | 20 | 101 |
 | `tcp_port_range` | `2022` | none |
 | `AZURACAST_STATION_PORTS` | ports 0 to 19 | ports 0 to 99 |
+| `AUTO_ASSIGN_PORT_MIN` | port 0 | port 20 |
+| `AUTO_ASSIGN_PORT_MAX` | port 19 | port 99 |
 | `AZURACAST_SFTP_PORT` | port 20 | port 100 |
 
-The two variables are rows for this version only. Copy them, and the port
-counts, to the next version. SFTP takes one of the same-number ports because
-the catalogue numbers an app's ports in the order they were added: with a
-separate `2022` port, the number that meant SFTP would differ between a new
-install and an updated one.
+The four variables are rows for this version only. Copy them, and the port
+counts, to the next version.
+
+- **Station ports:** an app updated from 20 ports keeps them as ports 0 to 19
+  and gets the other 81 as one block, which can be anywhere. AzuraCast needs a
+  range without gaps for new stations, so it gets ports 20 to 99, room for
+  eight. Ports 0 to 19 stay with the stations that use them, and on a new
+  install they can be typed in by hand.
+- **SFTP:** sftpgo listens on the external port number, but that port was
+  mapped to 2022 inside the container, so SFTP never worked from outside. It
+  now takes one of the same-number ports.
 
 Build and gate without pushing, then release, from a clean checkout of branch
 `nginx-workers-station-ports`:

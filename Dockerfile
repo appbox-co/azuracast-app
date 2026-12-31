@@ -1,7 +1,7 @@
 # AzuraCast 0.23.4 as deployed (repo.cylo.net/azuracast:0.23.4), with PHP
 # replaced by PHP 8.5.13, the release with the security fixes of 19 November
-# 2026 (0.23.4-1 carried 8.5.12, the 21 October fixes), and the nginx worker
-# and station port changes at the end of this file (0.23.4-3).
+# 2026 (0.23.4-1 carried 8.5.12, the 21 October fixes), and a cap on
+# nginx workers at the end of this file (0.23.4-3).
 #
 # The deployed image runs PHP 8.5.3 from the official php:8.5-fpm-trixie
 # image under /usr/local. The new PHP comes from
@@ -43,8 +43,3 @@ LABEL org.appbox.php-source=${PHP_IMAGE}
 # app's 6 GB and the kernel kept killing MariaDB (ticket 837729).
 RUN sed -i 's/^worker_processes auto;$/worker_processes 4;/' /etc/nginx/nginx.conf.tmpl \
     && grep -qx 'worker_processes 4;' /etc/nginx/nginx.conf.tmpl
-
-# Give new stations a range of ports that are all mapped to this app.
-COPY station_port_range.sh /usr/local/bin/station_port_range.sh
-RUN sed -i '1a . /usr/local/bin/station_port_range.sh' /usr/local/bin/my_init \
-    && sed -n 2p /usr/local/bin/my_init | grep -qxF '. /usr/local/bin/station_port_range.sh'
