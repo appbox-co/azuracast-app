@@ -6,6 +6,6 @@ set -eu
 nginx
 trap 'nginx -s stop' EXIT
 sleep 2
-workers=$(pgrep -c -P "$(cat /var/run/nginx.pid)")
+workers=$(pgrep -c -P "$(cat /var/run/nginx.pid)" -f '^nginx: worker process')
 echo "$workers nginx workers on $(nproc) CPU threads"
 [ "$workers" -eq 4 ]
