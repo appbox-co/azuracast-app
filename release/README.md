@@ -1,4 +1,38 @@
-# Releasing azuracast 0.23.4-2
+# Releasing azuracast 0.23.4-3
+
+0.23.4-3 is 0.23.4-2 with three fixes from ticket 837729. AzuraCast and PHP
+are unchanged.
+
+- nginx starts 4 workers. It used to start one per CPU thread of the host.
+- The app gets 100 station ports, enough for ten stations, up from 20. At each
+  start `station_port_range.sh` works out which ports new stations may use,
+  because an updated app has its ports in two blocks.
+- SFTP works from outside. sftpgo listens on the external port number, but the
+  catalogue mapped that port to 2022 inside the container.
+
+The ports are set in the catalogue, so the version row needs these values. The
+image alone changes only the nginx workers.
+
+| Setting | 0.23.4-2 | 0.23.4-3 |
+| --- | --- | --- |
+| `combined_dynamic_ports` | 20 | 101 |
+| `tcp_port_range` | `2022` | none |
+| `AZURACAST_STATION_PORTS` | ports 0 to 19 | ports 0 to 99 |
+| `AZURACAST_SFTP_PORT` | port 20 | port 100 |
+
+The two variables are rows for this version only. Copy them, and the port
+counts, to the next version. SFTP takes one of the same-number ports because
+the catalogue numbers an app's ports in the order they were added: with a
+separate `2022` port, the number that meant SFTP would differ between a new
+install and an updated one.
+
+Build and gate without pushing, then release, from a clean checkout of branch
+`nginx-workers-station-ports`:
+
+    CYLO_BUILD_TMP=<scratch dir> release/build-on-builder.sh trial
+    CYLO_BUILD_TMP=<scratch dir> release/build-on-builder.sh release
+
+# Releasing azuracast 0.23.4-2 (previous release)
 
 0.23.4-2 is built exactly like 0.23.4-1 below, from the same deployed 0.23.4
 digest, with PHP's own files copied in from
