@@ -1,6 +1,7 @@
 # AzuraCast 0.23.4 as deployed (repo.cylo.net/azuracast:0.23.4), with PHP
 # replaced by PHP 8.5.13, the release with the security fixes of 19 November
-# 2026 (0.23.4-1 carried 8.5.12, the 21 October fixes).
+# 2026 (0.23.4-1 carried 8.5.12, the 21 October fixes), and the nginx
+# and SFTP changes at the end of this file (0.23.4-3).
 #
 # The deployed image runs PHP 8.5.3 from the official php:8.5-fpm-trixie
 # image under /usr/local. The new PHP comes from
@@ -11,8 +12,8 @@
 # build installs there are copied in: the CLI and FPM binaries, php-config,
 # phpize, the headers, the build files and the shared extensions the recipe
 # ships. The extensions AzuraCast compiled for PHP 8.5 (same module API,
-# 20250925), the PHP and FPM configuration in /usr/local/etc, the Appbox
-# scripts and the application itself stay exactly as deployed.
+# 20250925), the PHP and FPM configuration in /usr/local/etc, the other
+# Appbox scripts and the application itself stay exactly as deployed.
 #
 # PHP_IMAGE is pinned by digest. A trial build may override PHP_VERSION and
 # PHP_IMAGE with another PHP image (release/build-on-builder.sh trial).
@@ -36,3 +37,12 @@ COPY --from=patched-php ${PHP_EXTENSION_DIR}/ ${PHP_EXTENSION_DIR}/
 
 ENV PHP_VERSION=${PHP_VERSION}
 LABEL org.appbox.php-source=${PHP_IMAGE}
+
+# nginx starts one worker per CPU thread by default, and an app sees all of the
+# host's threads. On a 160-thread host the workers alone used about 4 GB of the
+# app's 6 GB and the kernel kept killing MariaDB (ticket 837729).
+RUN sed -i 's/^worker_processes auto;$/worker_processes 4;/' /etc/nginx/nginx.conf.tmpl \
+    && grep -qx 'worker_processes 4;' /etc/nginx/nginx.conf.tmpl
+
+# Gives SFTPGo an upload folder on the stations disk at each start.
+COPY 00_appbox.sh /etc/my_init.d/00_appbox.sh

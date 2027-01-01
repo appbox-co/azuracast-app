@@ -11,6 +11,8 @@
 #   build-on-builder.sh trial <php-tag>   e.g. trial 8.5.11-fpm-trixie
 #       Build local/<image>-trial:<tag> with that PHP image, gate it against
 #       the real release tag. Never pushes.
+#   build-on-builder.sh trial
+#       The same with the PHP image the Dockerfile pins.
 #
 # For cylo_build_kind=apt (distribution PHP packages upgraded in place):
 #   build-on-builder.sh pin <version>     e.g. pin 8.2.35-1~deb12u1
@@ -95,19 +97,21 @@ case "$cylo_build_kind:$mode" in
         exit 0
         ;;
     official-php:trial)
-        php_tag=${2:-}
-        case "$php_tag" in ''|*[!A-Za-z0-9._-]*) die "usage: $0 trial <php-tag>" ;; esac
-        trial_php_version=${php_tag%%-*}
-        case "$trial_php_version" in ''|*[!0-9.]*) die "cannot read a PHP version from $php_tag" ;; esac
-        manifest=$("${builder_ssh[@]}" "$builder_host" \
-            "docker buildx imagetools inspect --format '{{json .Manifest}}' 'docker.io/library/php:$php_tag'") \
-            || die "cannot resolve php:$php_tag"
-        digest=$(jq -r '.digest' <<< "$manifest")
-        [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || die "could not read the index digest of php:$php_tag"
-        build_args="--build-arg PHP_VERSION=$trial_php_version --build-arg PHP_IMAGE=php:$php_tag@$digest"
-        gate_env="GATE_TRIAL_PHP_VERSION=$trial_php_version"
         build_ref="local/$cylo_build_image-trial:$cylo_build_tag"
         remote_suffix="$cylo_build_tag-trial"
+        php_tag=${2:-}
+        if [ -n "$php_tag" ]; then
+            case "$php_tag" in *[!A-Za-z0-9._-]*) die "usage: $0 trial [<php-tag>]" ;; esac
+            trial_php_version=${php_tag%%-*}
+            case "$trial_php_version" in ''|*[!0-9.]*) die "cannot read a PHP version from $php_tag" ;; esac
+            manifest=$("${builder_ssh[@]}" "$builder_host" \
+                "docker buildx imagetools inspect --format '{{json .Manifest}}' 'docker.io/library/php:$php_tag'") \
+                || die "cannot resolve php:$php_tag"
+            digest=$(jq -r '.digest' <<< "$manifest")
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || die "could not read the index digest of php:$php_tag"
+            build_args="--build-arg PHP_VERSION=$trial_php_version --build-arg PHP_IMAGE=php:$php_tag@$digest"
+            gate_env="GATE_TRIAL_PHP_VERSION=$trial_php_version"
+        fi
         ;;
     apt:trial)
         fixed_version=${2:-}

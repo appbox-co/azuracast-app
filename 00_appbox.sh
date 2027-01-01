@@ -7,6 +7,14 @@ chown -R mysql:mysql /run/mysqld
 mkdir -p /run/redis
 chown -R valkey:valkey /run/redis
 
+# SFTPGo writes each upload to this folder first and refuses it if the folder is
+# missing. The image's own one is hidden, because Appbox mounts an empty tmpfs
+# on /tmp, and uploads there would use the app's memory.
+rm -rf /var/azuracast/stations/.sftpgo_temp
+mkdir -p /var/azuracast/stations/.sftpgo_temp
+chown azuracast:azuracast /var/azuracast/stations/.sftpgo_temp
+echo "SFTPGO_COMMON__TEMP_PATH=/var/azuracast/stations/.sftpgo_temp" > /var/azuracast/sftpgo/env.d/common.env
+
 cat << EOF > /var/azuracast/www/.env
 AZURACAST_STATION_PORTS=${AZURACAST_STATION_PORTS}
 AZURACAST_SFTP_PORT=${AZURACAST_SFTP_PORT}

@@ -1,4 +1,44 @@
-# Releasing azuracast 0.23.4-2
+# Releasing azuracast 0.23.4-3
+
+0.23.4-3 is 0.23.4-2 with three fixes from ticket 837729: high memory use, too
+few station ports, and SFTP. AzuraCast and PHP are unchanged. The image has two
+changes:
+
+- nginx starts 4 workers. It used to start one per CPU thread of the host.
+- `00_appbox.sh` gives SFTPGo an upload folder on the stations disk. The image
+  uses `/tmp/sftpgo_temp`, but Appbox mounts an empty tmpfs on `/tmp`. That hid
+  the folder, so uploads would have failed, and files there use the app's memory.
+
+The rest is in the catalogue. The version row needs these values:
+
+| Setting | 0.23.4-2 | 0.23.4-3 |
+| --- | --- | --- |
+| `combined_dynamic_ports` | 20 | 101 |
+| `tcp_port_range` | `2022` | none |
+| `AZURACAST_STATION_PORTS` | ports 0 to 19 | ports 0 to 99 |
+| `AUTO_ASSIGN_PORT_MIN` | port 0 | port 20 |
+| `AUTO_ASSIGN_PORT_MAX` | port 19 | port 99 |
+| `AZURACAST_SFTP_PORT` | port 20 | port 100 |
+
+The four variables are rows for this version only. Copy them, and the port
+counts, to the next version.
+
+- **Station ports:** an app updated from 20 ports keeps them as ports 0 to 19
+  and gets the other 81 as one block, which can be anywhere. AzuraCast needs a
+  range without gaps for new stations, so it gets ports 20 to 99, room for
+  eight. Ports 0 to 19 stay with the stations that use them, and on a new
+  install they can be typed in by hand.
+- **SFTP:** sftpgo listens on the external port number, but that port was
+  mapped to 2022 inside the container, so SFTP never worked from outside. It
+  now takes one of the same-number ports.
+
+Build and gate without pushing, then release, from a clean checkout of branch
+`nginx-workers-station-ports`:
+
+    CYLO_BUILD_TMP=<scratch dir> release/build-on-builder.sh trial
+    CYLO_BUILD_TMP=<scratch dir> release/build-on-builder.sh release
+
+# Releasing azuracast 0.23.4-2 (previous release)
 
 0.23.4-2 is built exactly like 0.23.4-1 below, from the same deployed 0.23.4
 digest, with PHP's own files copied in from
